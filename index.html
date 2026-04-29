@@ -47,7 +47,6 @@ body::before {
   overflow: hidden;
 }
 
-/* TOP BAR */
 .top {
   padding: 18px 24px;
   background: var(--bg3);
@@ -62,10 +61,8 @@ body::before {
   border-radius: 4px; color: var(--gold); text-transform: uppercase;
 }
 
-/* BODY */
 .body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 
-/* STEP LABEL */
 .step {
   font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
   color: var(--dim); display: flex; align-items: center; gap: 8px;
@@ -73,7 +70,6 @@ body::before {
 }
 .step::after { content:''; flex:1; height:1px; background: var(--border); }
 
-/* TEXTAREAS */
 textarea {
   width: 100%; resize: vertical;
   background: var(--bg); border: 1px solid var(--border);
@@ -84,9 +80,8 @@ textarea {
 textarea:focus { border-color: rgba(212,160,23,0.45); }
 textarea::placeholder { color: var(--dim); font-size: 11px; }
 #inp { min-height: 220px; }
-#out { min-height: 240px; color: #9ecfb0; background: #060d08; border-color: #162016; }
+#out { min-height: 320px; color: #9ecfb0; background: #060d08; border-color: #162016; }
 
-/* BUTTON ROW */
 .btns { display: flex; gap: 10px; }
 .btn-main {
   flex: 1; padding: 13px;
@@ -111,7 +106,6 @@ textarea::placeholder { color: var(--dim); font-size: 11px; }
 }
 .btn-clr:hover { border-color: #e85454; color: #e85454; }
 
-/* STATUS */
 .status {
   display: flex; align-items: center; gap: 8px;
   font-size: 11px; color: var(--dim);
@@ -120,8 +114,16 @@ textarea::placeholder { color: var(--dim); font-size: 11px; }
 }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
 
-/* COPY OK */
 #cpok { color: var(--green); font-size: 11px; display: none; margin-left: 4px; }
+
+.note-box {
+  padding: 12px 14px;
+  background: rgba(212,160,23,0.06);
+  border: 1px solid rgba(212,160,23,0.15);
+  border-radius: 6px;
+  font-size: 11px; color: var(--dim); line-height: 1.6;
+}
+.note-box strong { color: var(--gold); }
 </style>
 </head>
 <body>
@@ -130,24 +132,22 @@ textarea::placeholder { color: var(--dim); font-size: 11px; }
   <div class="top">
     <div>
       <div class="title">XAUUSD · DCA Prompt Builder</div>
-      <div class="sub">Paste data → Tạo prompt → Copy gửi LLM</div>
+      <div class="sub">Paste data → Tạo prompt → Copy gửi LLM → Lấy JSON paste vào EA</div>
     </div>
     <div class="pill-badge">Quant v2</div>
   </div>
 
   <div class="body">
 
-    <!-- INPUT -->
     <div class="step">① Paste output từ quantv2.py</div>
     <textarea id="inp" placeholder="Dán toàn bộ output từ script Python vào đây.
-JSON hoặc text console đều được — giữ nguyên, không cần chỉnh sửa."></textarea>
+Text console, JSON hoặc mix đều được — giữ nguyên, không cần chỉnh sửa."></textarea>
 
     <div class="status">
       <div class="dot" id="dot"></div>
       <span id="stxt">Chờ dữ liệu...</span>
     </div>
 
-    <!-- BUTTONS -->
     <div class="step">② Tạo & copy prompt</div>
     <div class="btns">
       <button class="btn-main" onclick="gen()">⚡ Tạo Prompt DCA</button>
@@ -155,9 +155,12 @@ JSON hoặc text console đều được — giữ nguyên, không cần chỉnh
       <button class="btn-clr" onclick="clr()">✕</button>
     </div>
 
-    <!-- OUTPUT -->
     <div class="step">③ Prompt hoàn chỉnh — copy gửi ChatGPT / Claude / Gemini</div>
     <textarea id="out" readonly placeholder="Prompt sẽ xuất hiện ở đây..."></textarea>
+
+    <div class="note-box">
+      <strong>Luồng:</strong> Paste data → Copy prompt → Gửi LLM → LLM trả phân tích text + JSON block → <strong>Copy JSON block</strong> → Paste vào EA MQL5 → Click APPLY
+    </div>
 
   </div>
 </div>
@@ -167,24 +170,13 @@ document.getElementById('inp').addEventListener('input', function() {
   const v = this.value.trim();
   const dot = document.getElementById('dot'), tx = document.getElementById('stxt');
   if (!v) { dot.style.background=''; dot.style.boxShadow=''; tx.textContent='Chờ dữ liệu...'; return; }
-  if (v.startsWith('{') || v.startsWith('[')) {
-    try {
-      JSON.parse(v);
-      dot.style.background='#22d68a'; dot.style.boxShadow='0 0 6px #22d68a';
-      tx.textContent='✓ JSON hợp lệ — nhấn Tạo Prompt';
-    } catch {
-      dot.style.background='#d4a017'; dot.style.boxShadow='0 0 6px #d4a017';
-      tx.textContent='⚠ JSON chưa đầy đủ — vẫn dùng được';
-    }
-  } else {
-    dot.style.background='#d4a017'; dot.style.boxShadow='0 0 6px #d4a017';
-    tx.textContent='⚠ Dạng text — sẽ truyền nguyên vào prompt';
-  }
+  dot.style.background='#d4a017'; dot.style.boxShadow='0 0 6px #d4a017';
+  tx.textContent='Data sẵn sàng — nhấn Tạo Prompt';
 });
 
 function gen() {
   const data = document.getElementById('inp').value.trim();
-  if (!data) { alert('Vui lòng paste dữ liệu trước!'); return; }
+  if (!data) { alert('Paste dữ liệu trước!'); return; }
 
   const prompt =
 `Bạn là chuyên gia phân tích giao dịch vàng XAUUSD Spot theo phương pháp DCA.
@@ -192,72 +184,69 @@ function gen() {
 Dưới đây là dữ liệu thị trường thực tế từ hệ thống quant scan 15 phút:
 
 ---
-${data}
+ ${data}
 ---
 
-Hãy thực hiện 2 việc:
+Hãy trả về đúng 2 phần, theo thứ tự:
 
-**1. Phân tích thị trường — trả về JSON sau:**
+═══════════════════════════════════
+PHẦN 1: PHÂN TÍCH
+═══════════════════════════════════
 
-\`\`\`json
+Viết phân tích bằng tiếng Việt, tự nhiên, ngắn gọn, tập trung vào quyết định giao dịch. Không dùng JSON, không dùng bullet point rườm rà. Định dạng:
+
+XU HƯỚNG: [BULLISH / BEARISH / NEUTRAL]
+HƯỚNG GIAO DỊCH: [LONG / SHORT / CHỜ ĐỢI]
+ĐỘ TIN CẬY: [CAO / TRUNG BÌNH / THẤP]
+
+VỊ TRÍ GIÁ: [1 câu — giá đang ở đâu so với Put Wall, Call Wall, Gamma Magnet, Max Pain]
+
+LÝ DO:
+[Từ data trên, liệt kê 2-4 lý do chính kèm số liệu cụ thể — ví dụ "GEX -9,564 âm → MM khuếch đại biên độ", "PCR 2.08 + GEX âm → xác suất xuyên sàn cao", "Khoảng cách đến Call Wall $18, chưa test"...]
+
+RỦI RO:
+[1-2 điểm rủi ro từ data — ví dụ "Options đóng băng → Delta/GEX không tin cậy", "Kênh đảo ngược → Wall không đáng tin"...]
+
+ĐIỀU KIỆN HỦY:
+[1 câu cụ thể — ví dụ "Nếu giá đóng 5p trên $4,612 → hủy plan SHORT"]
+
+═══════════════════════════════════
+PHẦN 2: CHIẾN LƯỢC DCA (JSON)
+═══════════════════════════════════
+
+Trả về JSON KHÔNG có markdown, KHÔNG có \`\`\`json wrapper, chỉ JSON thuần:
+
 {
-  "phan_tich": {
-    "xu_huong": "BULLISH | BEARISH | NEUTRAL",
-    "huong_giao_dich": "LONG | SHORT | CHO_DOI",
-    "do_tin_cay": "CAO | TRUNG_BINH | THAP",
-    "ly_do": [
-      "Lý do 1 — kèm số liệu cụ thể từ data (giá $, ATR, delta, wall...)",
-      "Lý do 2 — tín hiệu từ block nào (flow / macro / structure / history)",
-      "Lý do 3 — rủi ro hoặc điểm cần theo dõi"
-    ],
-    "vi_tri_gia": "Mô tả ngắn: giá đang ở đâu so với Put Wall, Call Wall, Gamma Magnet",
-    "tin_hieu_manh_nhat": "Tín hiệu quan trọng nhất quyết định hướng giao dịch",
-    "dieu_kien_huy": "Điều kiện cụ thể làm mất hiệu lực toàn bộ kế hoạch"
-  }
+  "bias": "SELL",
+  "symbol": "XAUUSD",
+  "orders": [
+    {"seq": 1, "type": "SELL_STOP", "price": 4600.00, "lot": 0.20, "sl": 4618.00, "tp": 4590.00},
+    {"seq": 2, "type": "SELL_STOP", "price": 4605.00, "lot": 0.20, "sl": 4618.00, "tp": 4580.00},
+    {"seq": 3, "type": "SELL_STOP", "price": 4612.00, "lot": 0.20, "sl": 4618.00, "tp": 4565.00}
+  ],
+  "common_sl": 4618.00,
+  "total_lot": 0.60,
+  "avg_price": 4605.67,
+  "notes": "GEX âm, PCR cao, đóng băng - giảm size"
 }
-\`\`\`
 
-**2. Kế hoạch vào lệnh DCA — trả về JSON sau:**
-
-\`\`\`json
-{
-  "dca_plan": {
-    "huong": "LONG | SHORT",
-    "so_lenh": 0,
-    "lenh": [
-      {
-        "stt": 1,
-        "loai": "MARKET | LIMIT",
-        "gia_vao": 0.0,
-        "khoi_luong_pct": 0,
-        "ly_do": "Tại sao vào lệnh này tại giá này"
-      }
-    ],
-    "stop_loss": {
-      "gia": 0.0,
-      "ly_do": "Lý do đặt SL tại đây (mức wall / ATR / cấu trúc)"
-    },
-    "take_profit_1": {
-      "gia": 0.0,
-      "dong_vi_the_pct": 60,
-      "ly_do": "Lý do chốt TP1 tại đây"
-    },
-    "take_profit_2": {
-      "gia": 0.0,
-      "dong_vi_the_pct": 40,
-      "ly_do": "Lý do chốt TP2 tại đây"
-    },
-    "gia_tb_vao_uoc_tinh": 0.0,
-    "rr_ratio": 0.0
-  }
-}
-\`\`\`
-
-Yêu cầu:
-- Tự quyết định số lệnh, bước giá, phân bổ khối lượng dựa trên phân tích dữ liệu
-- Tất cả giá dùng XAUUSD Spot (trường xauusd_price), không dùng gc_price
-- Số liệu trong ly_do phải lấy từ data thực, không bịa
-- Trả về đúng 2 JSON như cấu trúc trên, không thêm text thừa ngoài JSON`;
+Quy tắc JSON:
+- bias: "SELL" hoặc "BUY"
+- symbol: luôn "XAUUSD"
+- orders[].type: "SELL_STOP" (bán chờ giá lên chạm) hoặc "BUY_STOP" (mua chờ giá xuống chạm) hoặc "SELL_LIMIT" hoặc "BUY_LIMIT"
+- SELL bias → entry GẦN Call Wall phía TRÊN giá hiện tại, DCA thêm khi giá test lại Wall
+- BUY bias → entry GẦN Put Wall phía DƯỚI giá hiện tại
+- Giá luôn 2 chữ số thập phân (4600.00)
+- lot FIX mỗi lệnh, KHÔNG tăng dần
+- sl: chung cho tất cả lệnh — nếu SELL thì trên Call Wall + buffer (0.7x ATR), nếu BUY thì dưới Put Wall - buffer
+- tp: chia 3 mức — TP1 chốt 50%, TP2 chốt 30%, TP3 trailing 20%. Khoảng cách dựa trên ATR (TP1 ~0.5x, TP2 ~1.2x, TP3 ~2x ATR từ giá TB)
+- common_sl: giá SL chung
+- total_lot: tổng lot tất cả lệnh
+- avg_price: giá trung bình có trọng số
+- notes: ghi chú ngắn (max 80 ký tự) — nhắc rủi ro chính, data đóng băng, size giảm...
+- Tối đa 3 lệnh DCA
+- Nếu options đóng băng: giảm lot 50%
+- Nếu kênh đảo ngược: SL rộng hơn (1x ATR buffer), ghi rõ trong notes`;
 
   document.getElementById('out').value = prompt;
 }
